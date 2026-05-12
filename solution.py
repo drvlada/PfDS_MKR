@@ -83,39 +83,45 @@ def block_1_numpy(df_raw: pd.DataFrame) -> None:
     # 1) Побудувати np.array apparent temperature за формулою:
     #    T_app = T - (100 - RH) / 5
     #    Працюйте з temperature_c і humidity_pct як з np.array.
-    # TODO:
-    apparent = ...
-    print(f"1) T_app: len={...}, min={...:.2f}, max={...:.2f}")
+    
+    T = df_raw["temperature_c"].to_numpy(dtype=float)
+    RH = df_raw["humidity_pct"].to_numpy(dtype=float)
+    apparent = T - (100 - RH) / 5
+    print(f"1) T_app: len={len(apparent)}, min={np.nanmin(apparent):.2f}, max={np.nanmax(apparent):.2f}")
 
     # 2) Замінити викидні значення:
     #    - temperature_c > 60 або < -60   -> np.nan
     #    - wind_speed_ms > 100            -> np.nan
     #    Використати np.where.
-    # TODO:
-    temperature_clean = ...
-    wind_clean = ...
-    print(f"2) Викидів температури замінено: {...}")
-    print(f"   Викидів вітру замінено:       {...}")
+    
+    temperature_clean = np.where((T > 60) | (T < -60), np.nan, T)
+    wind = df_raw["wind_speed_ms"].to_numpy(dtype=float)
+    wind_clean = np.where(wind > 100, np.nan, wind)
+    print(f"2) Викидів температури замінено: {int(np.sum(np.isnan(temperature_clean)) - np.sum(np.isnan(T)))}")
+    print(f"   Викидів вітру замінено:       {int(np.sum(np.isnan(wind_clean)) - np.sum(np.isnan(wind)))}")
 
     # 3) Порахувати mean / median / std температури ВРУЧНУ
     #    (без pandas .describe(), ігноруючи NaN). Дозволені np.nansum,
     #    np.nanmedian, np.sqrt, маски тощо.
-    # TODO:
-    mean_t = ...
-    median_t = ...
-    std_t = ...
+    
+    valid = temperature_clean[~np.isnan(temperature_clean)]
+    mean_t = np.nansum(temperature_clean) / np.sum(~np.isnan(temperature_clean))
+    median_t = np.nanmedian(temperature_clean)
+    std_t = np.sqrt(np.nansum((valid - mean_t) ** 2) / len(valid))
     print(f"3) mean={mean_t:.3f}  median={median_t:.3f}  std={std_t:.3f}")
 
     # 4) Маска: скільки спостережень "морозних" (T<0) і "жарких" (T>30).
-    # TODO:
-    n_frost = ...
-    n_hot = ...
+    n_frost = int(np.sum(temperature_clean < 0))
+    n_hot = int(np.sum(temperature_clean > 30))
     print(f"4) морозних: {n_frost}    жарких: {n_hot}")
 
     # 5) argmax / argmin температури -> повернути obs_id і datetime
     #    цих рядків. Підказка: np.nanargmax / np.nanargmin.
-    # TODO:
-    pass
+    
+    idx_max = np.nanargmax(temperature_clean)
+    idx_min = np.nanargmin(temperature_clean)
+    print(f"5) Макс T: obs_id={df_raw['obs_id'].iloc[idx_max]}, datetime={df_raw['datetime'].iloc[idx_max]}, T={temperature_clean[idx_max]:.1f}°C")
+    print(f"   Мін T:  obs_id={df_raw['obs_id'].iloc[idx_min]}, datetime={df_raw['datetime'].iloc[idx_min]}, T={temperature_clean[idx_min]:.1f}°C")
 
 
 # ====================================================================

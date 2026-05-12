@@ -180,12 +180,12 @@ def block_3_analytics(df: pd.DataFrame) -> dict:
     # 3) Місячна середня температура: resample('ME').mean()
     #    (для старих pandas — 'M' замість 'ME').
 
-    monthly_mean = monthly_mean = df["temperature_c"].resample("ME").mean()
+    monthly_mean = df["temperature_c"].resample("ME").mean()
     print(f"\n3) Місячна середня T ({len(monthly_mean)} точок):")
     print(monthly_mean.round(2).to_string())
 
     # 4) Pivot: місто × місяць, значення = середня T.
-    # TODO:
+    
     pivot = df.pivot_table(values="temperature_c", index="city", columns="month", aggfunc="mean")
     print("\n4) Pivot місто × місяць:")
     print(pivot.round(1).to_string())

@@ -1,21 +1,4 @@
-"""МКР з Python for Data Science — наскрізний кейс «Метеослужба».
-
-ШАБЛОН ДЛЯ СТУДЕНТА. Заповніть кожен пункт у блоках 1–4 та допишіть
-ВИСНОВКИ у docstring наприкінці файлу.
-
-Перед запуском скрипта підніміть СВІЙ Docker-контейнер з MySQL:
-
-    docker pull <DOCKER_USER>/pfds-mkr-g<N>-<NN>
-    docker run -d -p 3306:3306 --name mkr <DOCKER_USER>/pfds-mkr-g<N>-<NN>
-
-(g<6>-<05> — ваші група і номер у журналі, видається викладачем)
-
-Потім чекайте ~30 секунд на ініціалізацію MySQL і запускайте:
-
-    python solution.py
-
-Графіки зберігаються в підпапку `plots/` поряд зі скриптом.
-"""
+#МКР з Python for Data Science — наскрізний кейс «Метеослужба».
 
 # ====================================================================
 # Прізвище, ім'я, по батькові: Драган Влада Валентинівна
@@ -244,34 +227,65 @@ def block_3_analytics(df: pd.DataFrame) -> dict:
 def block_4_plots(df: pd.DataFrame, analytics: dict) -> None:
     section("БЛОК 4. Matplotlib")
 
+    monthly_mean = analytics["monthly_mean"]
+    by_city_precip = analytics["by_city_precip"]
+    pivot = analytics["pivot"]
+
     # Графік 1: line — місячна динаміка температури по 3 обраних містах.
     # Вимоги: title, xlabel, ylabel, legend, форматування дат.
-    # TODO:
+   
     fig, ax = plt.subplots(figsize=(11, 5))
-    # ... побудувати графік ...
+    cities_3 = ["Київ", "Львів", "Одеса"]
+    for city in cities_3:
+        city_monthly = df[df["city"] == city]["temperature_c"].resample("ME").mean()
+        ax.plot(city_monthly.index, city_monthly.values, marker="o", markersize=3, label=city)
+    ax.set_title("Місячна динаміка температури по містах")
+    ax.set_xlabel("Дата")
+    ax.set_ylabel("Температура (°C)")
+    ax.legend()
+    ax.grid(True, alpha=0.3)
+    fig.autofmt_xdate()
     fig.savefig(PLOTS_DIR / "01_monthly_temperature_lines.png", dpi=120, bbox_inches="tight")
     plt.close(fig)
 
     # Графік 2: bar — сумарні опади по містах.
-    # TODO:
+   
     fig, ax = plt.subplots(figsize=(8, 5))
-    # ... побудувати графік ...
+    ax.bar(by_city_precip.index, by_city_precip.values, color="steelblue")
+    ax.set_title("Сумарні опади по містах")
+    ax.set_xlabel("Місто")
+    ax.set_ylabel("Опади (мм)")
     fig.savefig(PLOTS_DIR / "02_precipitation_by_city.png", dpi=120, bbox_inches="tight")
     plt.close(fig)
 
     # Графік 3: hist — розподіл температур з вертикальними лініями
     #    mean і median.
-    # TODO:
+
     fig, ax = plt.subplots(figsize=(9, 5))
-    # ... побудувати графік ...
+    temps = df["temperature_c"].dropna()
+    ax.hist(temps, bins=50, color="steelblue", edgecolor="white", alpha=0.8)
+    ax.axvline(temps.mean(), color="red", linewidth=1.5, label=f"mean = {temps.mean():.1f}°C")
+    ax.axvline(temps.median(), color="orange", linewidth=1.5, label=f"median = {temps.median():.1f}°C")
+    ax.set_title("Розподіл температур")
+    ax.set_xlabel("Температура (°C)")
+    ax.set_ylabel("Кількість спостережень")
+    ax.legend()
     fig.savefig(PLOTS_DIR / "03_temperature_histogram.png", dpi=120, bbox_inches="tight")
     plt.close(fig)
 
     # Графік 4: heatmap pivot місто × місяць (plt.imshow).
     #    Не забудьте colorbar і підписи осей.
-    # TODO:
+    
     fig, ax = plt.subplots(figsize=(11, 5))
-    # ... побудувати графік ...
+    im = ax.imshow(pivot.values, aspect="auto", cmap="RdYlBu_r")
+    fig.colorbar(im, ax=ax, label="Температура (°C)")
+    ax.set_xticks(range(len(pivot.columns)))
+    ax.set_xticklabels(pivot.columns)
+    ax.set_yticks(range(len(pivot.index)))
+    ax.set_yticklabels(pivot.index)
+    ax.set_title("Середня температура: місто × місяць")
+    ax.set_xlabel("Місяць")
+    ax.set_ylabel("Місто")
     fig.savefig(PLOTS_DIR / "04_city_month_heatmap.png", dpi=120, bbox_inches="tight")
     plt.close(fig)
 
@@ -295,17 +309,21 @@ if __name__ == "__main__":
 
 
 """
-ВИСНОВКИ (5–8 речень).
+ВИСНОВКИ 
 
-Напишіть тут вашу інтерпретацію даних. Орієнтири:
-- Яке місто найтепліше/найхолодніше? Як ви це поясните географічно?
-- Як виражена сезонність температури?
-- Який місяць аномальний? Це хвиля спеки чи холоду? Як ви це визначили?
-- Який кліматичний регіон стабільніший за температурою (за std)?
-- 1–2 рекомендації: що б ви порадили на основі цих даних
-  (наприклад, де варто будувати склади-холодильники, яку статтю
-  витрат компанії важливо враховувати взимку тощо).
-
-Ваш текст:
-... ваш текст тут ...
+Найтеплішим містом за середньою температурою виявився Київ (12.71°C),
+найхолоднішим - Одеса (8.05°C), що є дещо несподіваним географічно і може
+пояснюватись особливостями розташування станцій та морським впливом.
+Найвологішим містом є Львів (725.4 мм опадів), що відповідає його
+розташуванню на заході України.
+Сезонність температури чітко виражена: зима дає від -4°C до +1°C,
+літо - від +18°C до +29°C залежно від міста.
+Аномальним виявився червень 2023 року з відхиленням -4.31°C від норми -
+це холодна хвиля, літо того року було значно прохолоднішим за звичайне.
+Найстабільнішим за температурою є Львів, що пояснюється
+пом'якшувальним впливом Карпат і вологого клімату.
+На основі цих даних можна рекомендувати розміщувати склади-холодильники
+в Одесі або Львові як найхолодніших містах - це знизить витрати на
+штучне охолодження, а для планування опалювального сезону
+варто враховувати ризики холодних хвиль у червні на кшталт 2023 року.
 """
